@@ -221,7 +221,7 @@
   <section class="w-full pb-section-gap">
     <div class="reveal max-w-page mx-auto px-container-margin-mobile lg:px-container-margin-desktop grid grid-cols-2 md:grid-cols-4 gap-gutter">
       {% for stat in stats %}
-      <div class="text-center p-8 rounded-lg bg-surface-container-low flex flex-col gap-2">
+      <div class="text-center p-8 rounded-lg bg-surface-container-low border border-outline-variant/60 flex flex-col gap-2">
         <span class="font-display-lg text-[32px] text-primary js-stat-counter" data-target="{{ stat.end|stringformat:"d" }}" data-suffix="{{ stat.suffix }}">0</span>
         <span class="font-label-md text-on-surface-variant uppercase tracking-tighter">{{ stat.label }}</span>
       </div>
