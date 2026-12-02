@@ -144,7 +144,8 @@ class ListingCardClickableTests(TestCase):
 
 
 class SaleBadgeTests(TestCase):
-    """Un véhicule en vente porte la mention « Vente » et son état (Neuf / Occasion), comme « À louer » pour une location."""
+    """Un véhicule en vente porte la pastille « Vente » (comme « À louer » pour une location) ; son état (Neuf / Occasion)
+    reste dans le petit badge gris à côté du titre, comme avant."""
 
     def setUp(self):
         import re
@@ -168,9 +169,13 @@ class SaleBadgeTests(TestCase):
         new = self.make('Rio', condition='neuf')
         used = self.make('Picanto', condition='occasion')
         html = self.client.get(reverse('catalog:list')).content.decode()
-        self.assertIn('Vente · Neuf', self.card(html, new))
-        self.assertIn('Vente · Occasion', self.card(html, used))
-        self.assertNotIn('À louer', self.card(html, new))
+        for vehicle, label, other in ((new, 'Neuf', 'Occasion'), (used, 'Occasion', 'Neuf')):
+            card = self.card(html, vehicle)
+            self.assertIn('>Vente</span>', card)
+            self.assertNotIn('Vente ·', card)       # l'état n'est pas collé à « Vente »
+            self.assertIn(label, card)
+            self.assertNotIn(other, card)
+            self.assertNotIn('À louer', card)
 
     def test_etat_non_duplique_sur_la_carte_de_vente(self):
         html = self.client.get(reverse('catalog:list')).content.decode()
@@ -182,8 +187,7 @@ class SaleBadgeTests(TestCase):
         vehicle = self.make('Rio', condition='')
         html = self.client.get(reverse('catalog:list')).content.decode()
         card = self.card(html, vehicle)
-        self.assertIn('Vente', card)
-        self.assertNotIn('Vente ·', card)
+        self.assertIn('>Vente</span>', card)
         self.assertNotIn('Neuf', card)
         self.assertNotIn('Occasion', card)
 
@@ -197,12 +201,15 @@ class SaleBadgeTests(TestCase):
     def test_fiche_detail(self):
         new = self.make('Rio', condition='neuf')
         rental = self.make('Sportage', price=0, listing_type='location', rent_price_day=40_000)
-        self.assertIn('Vente · Neuf', self.client.get(new.get_absolute_url()).content.decode())
+        self.assertIn('>sell</span>Vente</span>', self.client.get(new.get_absolute_url()).content.decode())
         html = self.client.get(rental.get_absolute_url()).content.decode()
         self.assertIn('À louer', html)
-        self.assertNotIn('Vente ·', html)
+        self.assertNotIn('>sell</span>Vente</span>', html)
 
     def test_carte_accueil(self):
         vehicle = self.make('Rio', condition='occasion', is_verified=True)
         html = self.client.get(reverse('core:home')).content.decode()
-        self.assertIn('Vente · Occasion', self.card(html, vehicle))
+        card = self.card(html, vehicle)
+        self.assertIn('Vente', card)
+        self.assertIn('Occasion', card)         # état en bas de l'image, comme avant
+        self.assertNotIn('Vente ·', card)
