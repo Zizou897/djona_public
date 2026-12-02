@@ -141,3 +141,68 @@ class ListingCardClickableTests(TestCase):
         self.assertIn('Kia Rio 2020', card.group(1))    # le titre aussi
         self.assertIn('FCFA', card.group(1))            # et le prix
         self.assertNotIn('<a ', card.group(1))          # pas de lien imbriqué
+
+
+class SaleBadgeTests(TestCase):
+    """Un véhicule en vente porte la mention « Vente » et son état (Neuf / Occasion), comme « À louer » pour une location."""
+
+    def setUp(self):
+        import re
+        self.re = re
+        self.seller = Seller.objects.create(source_vendeur_id=9310, first_name='Awa', last_name='Traoré', member_since=timezone.now())
+
+    def make(self, model, **extra):
+        data = dict(brand='Kia', model_name=model, year=2021, price=5_000_000, mileage=40_000, fuel_type='essence',
+                    transmission='manuelle', seller=self.seller)
+        data.update(extra)
+        vehicle = Vehicle.objects.create(**data)
+        VehicleImage.objects.create(vehicle=vehicle, image=f'vehicles/{model}.webp', order=0)
+        return vehicle
+
+    def card(self, html, vehicle):
+        match = self.re.search(r'<a href="%s"[^>]*>(.*?)</a>' % self.re.escape(vehicle.get_absolute_url()), html, self.re.S)
+        self.assertIsNotNone(match)
+        return match.group(1)
+
+    def test_liste_vente_neuf_et_occasion(self):
+        new = self.make('Rio', condition='neuf')
+        used = self.make('Picanto', condition='occasion')
+        html = self.client.get(reverse('catalog:list')).content.decode()
+        self.assertIn('Vente · Neuf', self.card(html, new))
+        self.assertIn('Vente · Occasion', self.card(html, used))
+        self.assertNotIn('À louer', self.card(html, new))
+
+    def test_etat_non_duplique_sur_la_carte_de_vente(self):
+        html = self.client.get(reverse('catalog:list')).content.decode()
+        vehicle = self.make('Rio', condition='neuf')
+        html = self.client.get(reverse('catalog:list')).content.decode()
+        self.assertEqual(self.card(html, vehicle).count('Neuf'), 1)
+
+    def test_vente_sans_etat_renseigne_ninvente_rien(self):
+        vehicle = self.make('Rio', condition='')
+        html = self.client.get(reverse('catalog:list')).content.decode()
+        card = self.card(html, vehicle)
+        self.assertIn('Vente', card)
+        self.assertNotIn('Vente ·', card)
+        self.assertNotIn('Neuf', card)
+        self.assertNotIn('Occasion', card)
+
+    def test_location_garde_a_louer_sans_mention_vente(self):
+        rental = self.make('Sportage', price=0, listing_type='location', rent_price_day=40_000, condition='occasion')
+        html = self.client.get(reverse('catalog:list')).content.decode()
+        card = self.card(html, rental)
+        self.assertIn('À louer', card)
+        self.assertNotIn('Vente', card)
+
+    def test_fiche_detail(self):
+        new = self.make('Rio', condition='neuf')
+        rental = self.make('Sportage', price=0, listing_type='location', rent_price_day=40_000)
+        self.assertIn('Vente · Neuf', self.client.get(new.get_absolute_url()).content.decode())
+        html = self.client.get(rental.get_absolute_url()).content.decode()
+        self.assertIn('À louer', html)
+        self.assertNotIn('Vente ·', html)
+
+    def test_carte_accueil(self):
+        vehicle = self.make('Rio', condition='occasion', is_verified=True)
+        html = self.client.get(reverse('core:home')).content.decode()
+        self.assertIn('Vente · Occasion', self.card(html, vehicle))

@@ -16,7 +16,12 @@ Carte véhicule "vitrine" (accueil) — attend une variable `vehicle` (instance 
     </div>
     {% endif %}
 
-    {% if vehicle.condition %}
+    {% if not vehicle.is_rental %}
+    <div class="absolute top-3 right-3 bg-primary text-on-primary px-2 py-0.5 rounded-full font-label-sm text-[10px] flex items-center gap-1 shadow-md">
+      <span class="material-symbols-outlined text-[13px]" aria-hidden="true">sell</span>
+      Vente{% if vehicle.condition %} · {{ vehicle.get_condition_display }}{% endif %}
+    </div>
+    {% elif vehicle.condition %}
     <div class="absolute bottom-3 right-3 bg-primary/80 backdrop-blur-md text-on-primary px-2 py-0.5 rounded font-label-sm text-[11px]">
       {{ vehicle.get_condition_display }}
     </div>

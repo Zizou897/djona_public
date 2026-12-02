@@ -17,6 +17,11 @@ avec les attributs `.is_favorite` et `.in_compare` déjà calculés par la vue) 
       <span class="material-symbols-outlined text-[12px]" aria-hidden="true">key</span>
       <span class="font-label-sm text-[9px] uppercase tracking-wider font-bold">À louer</span>
     </div>
+    {% else %}
+    <div class="absolute top-2 right-2 bg-primary text-on-primary px-2 py-0.5 rounded-full flex items-center gap-1 shadow-md">
+      <span class="material-symbols-outlined text-[12px]" aria-hidden="true">sell</span>
+      <span class="font-label-sm text-[9px] uppercase tracking-wider font-bold">Vente{% if vehicle.condition %} · {{ vehicle.get_condition_display }}{% endif %}</span>
+    </div>
     {% endif %}
 
     {% if vehicle.is_verified %}
@@ -30,7 +35,7 @@ avec les attributs `.is_favorite` et `.in_compare` déjà calculés par la vue) 
   <div class="p-3 flex flex-col flex-1">
     <div class="flex justify-between items-start gap-2 mb-1">
       <h3 class="font-headline-md text-[13px] leading-tight text-on-surface group-hover:text-primary transition-colors">{{ vehicle.brand }} {{ vehicle.model_name }} {{ vehicle.year|stringformat:"d" }}</h3>
-      {% if vehicle.condition %}
+      {% if vehicle.condition and vehicle.is_rental %}
       <span class="px-1.5 py-0.5 bg-surface-container-highest text-on-surface-variant rounded font-label-sm text-[9px] uppercase shrink-0">{{ vehicle.get_condition_display }}</span>
       {% endif %}
     </div>
